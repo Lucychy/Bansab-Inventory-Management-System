@@ -82,7 +82,12 @@ for user in users:
 
         if secrets.compare_digest(login_hash, user["password_hash"]):
             logged_in = True
+            current_role = user["role"]
+            current_name = user["full_name"]
+            current_username = user["username"]
             print("Login successful!")
+            print("Welcome,", current_name)
+            print("Role:", current_role)
         else:
             print("Incorrect password.")
 if logged_in == False:
@@ -90,8 +95,9 @@ if logged_in == False:
     running = False
 while running:
     print("BANSAB INVENTORY MANAGEMENT SYSTEM")
-    print("1. Add New phone")
-    print("2. Add Inventory")
+    if current_role == "Admin":
+        print("1. Add New phone")
+    print("2. view Inventory")
     print("3. Search Phone by IMEI")
     print("4. Check Low Stock")
     print("5. Exit")
@@ -100,8 +106,13 @@ while running:
     print("8. Review sales History")
     print("9. Daily Sales Report")
     print("10. Monthly Sales Report")
-    print("11. Yearly Sales Report")
+    if current_role == "Admin":
+       print("11. Yearly Sales Report")
+       print("12. Create Staff Account")
     choice = input("Enter your choice: ").strip()
+    if choice in ["1", "11", "12"] and current_role != "Admin":
+        print("Access denied. Admin permission required.")
+        continue
 
     if choice == "1":
         phone_brand = input("Enter phone brand: ")
@@ -183,7 +194,17 @@ while running:
              if phone["imei"] == search_imei:
                  found = True
                  print("Phone found!")
-                 print(phone)
+                 print("Brand:", phone["brand"])
+                 print("Model:", phone["model"])
+                 print("Storage:", phone["storage"])
+                 print("Colour:", phone["colour"])
+                 print("IMEI:", phone["imei"])
+                 print("Location:", phone.get("location", "Not recorded"))
+                 print("Stock Status:", phone["status"])
+                 print("Selling Price: ₦", format(phone["selling_price"], ",.0f"))
+
+                 if current_role == "Admin":
+                    print("Purchase Cost: ₦", format(phone["purchase_cost"], ",.0f"))
 
          if found == False:
             print("Phone not found.")
@@ -268,9 +289,11 @@ while running:
                             "imei": phone["imei"],
                             "selling_price": phone["selling_price"],
                             "purchase_cost": phone["purchase_cost"],
-                             "profit": profit,
+                            "profit": profit,
                             "sale_date": sale_date,
-                            "sale_time": sale_time
+                            "sale_time": sale_time,
+                            "sold_by": current_username,
+                            "staff_name": current_name
                         }
                         sales.append(sale)
                         with open("sales.json", "w") as file:
@@ -300,10 +323,14 @@ while running:
         
     elif choice == "8": 
         print("BANSAB SALES HISTORY")
+        sales_found = False
         if len(sales) == 0:
             print("No sales have been recorded yet.")
         else:
             for sale in sales:
+                if current_role != "Admin" and sale.get("sold_by") != current_username:
+                    continue
+                sales_found = True
                 print("==============================")
                 print("Transaction ID:", sale["transaction_id"])
                 print("Product:", sale["brand"], sale["model"])
@@ -311,7 +338,10 @@ while running:
                 print("Amount Paid: ₦", format(sale["selling_price"], ",.0f"))
                 print("Date:", sale["sale_date"])
                 print("Time:", sale["sale_time"])
+                print("Sold By:", sale.get("staff_name", "Not recorded"))
                 print("==============================")
+            if sales_found == False:
+                print("You have not completed any sales yet.")
     elif choice == "9": 
                 print("BANSAB DAILY SALES REPORT")
                 today = datetime.now().strftime("%d/%m/%Y")
@@ -329,8 +359,9 @@ while running:
                 print("==============================")
                 print("Total Phones Sold:", total_sold)
                 print("Total Revenue: ₦", format(total_revenue, ",.0f"))
-                print("Total Purchase Cost: ₦", format(total_cost, ",.0f"))
-                print("Gross Profit: ₦", format(total_profit, ",.0f"))
+                if current_role == "Admin":
+                    print("Total Purchase Cost: ₦", format(total_cost, ",.0f"))
+                    print("Gross Profit: ₦", format(total_profit, ",.0f"))
                 print("==============================")
 
     elif choice == "10":
@@ -350,8 +381,9 @@ while running:
         print("==============================")
         print("Total Phones Sold:", total_sold)
         print("Total Revenue: ₦", format(total_revenue, ",.0f"))
-        print("Total Purchase Cost: ₦", format(total_cost, ",.0f"))
-        print("Gross Profit: ₦", format(total_profit, ",.0f"))
+        if current_role == "Admin":
+            print("Total Purchase Cost: ₦", format(total_cost, ",.0f"))
+            print("Gross Profit: ₦", format(total_profit, ",.0f"))
         print("==============================") 
     elif choice == "11":
         print("BANSAB YEARLY SALES REPORT")
@@ -373,10 +405,59 @@ while running:
         print("Total Purchase Cost: ₦", format(total_cost, ",.0f"))
         print("Gross Profit: ₦", format(total_profit, ",.0f"))
         print("==============================")   
-                          
+    elif choice == "12":
+        print("BANSAB STAFF REGISTRATION")
+        full_name = input("Enter staff full name: ")
+        username = input("Create staff username: ")
+        password = getpass.getpass("Create staff password: ")
+        confirm_password = getpass.getpass("Confirm staff password: ")
+        username_exists = False
+
+        for user in users:
+            if user["username"] == username:
+                username_exists = True
+
+        if username_exists == True:
+            print("Username already exists. Choose another username.")
+            continue   
+        if password != confirm_password:
+            print("Passwords do not match. Please try again.")
+            continue
+
+        print("Passwords match.")
+        if full_name.strip() == "" or username.strip() == "":
+            print("Name and username cannot be empty.")
+            continue
+
+        if len(password) < 8:
+            print("Password must contain at least 8 characters.")
+            continue  
+        salt = secrets.token_hex(16)
+
+        password_hash = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode(),
+            bytes.fromhex(salt),
+            600000
+        ).hex()   
+        staff = {
+            "full_name": full_name,
+            "username": username,
+            "password_hash": password_hash,
+            "salt": salt,
+            "role": "Sales Attendant"
+        }    
+        users.append(staff)  
+        with open("users.json", "w") as file:
+            json.dump(users, file, indent=4)
+
+        print("Staff account created successfully!")
+        print("Staff Name:", full_name)
+        print("Role: Sales Attendant")  
                 
     else:
         print("Invalid choice. Please try again.")
+        
         
 
 
