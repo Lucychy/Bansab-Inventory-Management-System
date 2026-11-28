@@ -73,6 +73,9 @@ logged_in = False
 for user in users:
     if user["username"] == login_username:
         print("Username found.")
+        if user.get("status", "Active") == "Inactive":
+            print("This account has been deactivated.")
+            break
         login_hash = hashlib.pbkdf2_hmac(
             "sha256",
             login_password.encode(),
@@ -110,9 +113,11 @@ while running:
        print("11. Yearly Sales Report")
        print("12. Create Staff Account")
        print("13. Edit Phone Details")
-       print("14. Archive Phone")    
+       print("14. Archive Phone") 
+       print("15. View Staff Accounts")
+       print("16. Deactivate Staff Account")   
     choice = input("Enter your choice: ").strip()
-    if choice in ["1", "11", "12", "13", "14"] and current_role != "Admin":
+    if choice in ["1", "11", "12", "13", "14", "15", "16"] and current_role != "Admin":
         print("Access denied. Admin permission required.")
         continue
 
@@ -588,7 +593,54 @@ while running:
                         print("Invalid response.")
 
         if found == False:
-            print("Phone not found.") 
+            print("Phone not found.")
+    elif choice == "15":
+        print("BANSAB STAFF ACCOUNTS")
+
+        for user in users:
+            print("------------------------------")
+            print("Full Name:", user["full_name"])
+            print("Username:", user["username"])
+            print("Role:", user["role"])
+            print("Account Status:", user.get("status", "Active"))
+            print("------------------------------")
+    elif choice == "16":
+        print("BANSAB DEACTIVATE STAFF ACCOUNT")
+        staff_username = input("Enter staff username: ")
+        found = False
+
+        for user in users:
+            if user["username"] == staff_username:
+                found = True
+
+                if user["role"] == "Admin":
+                    print("Admin accounts cannot be deactivated.")
+
+                elif user.get("status", "Active") == "Inactive":
+                    print("This account is already inactive.")
+
+                else:
+                    print("Staff found!")
+                    print("Full Name:", user["full_name"])
+                    print("Username:", user["username"])
+                    confirm_deactivation = input("Deactivate account? (yes/no): ")
+
+                    if confirm_deactivation.lower() == "yes":
+                        user["status"] = "Inactive"
+
+                        with open("users.json", "w") as file:
+                            json.dump(users, file, indent=4)
+
+                        print("Staff account deactivated successfully!")
+
+                    elif confirm_deactivation.lower() == "no":
+                        print("Deactivation cancelled.")
+
+                    else:
+                        print("Invalid response.")
+
+        if found == False:
+            print("Staff account not found.")
     else:
         print("Invalid choice. Please try again.")
         
