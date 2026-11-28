@@ -29,6 +29,12 @@ try:
 except FileNotFoundError:
     sales = []
 try:
+    with open("warranties.json", "r") as file:
+        warranties = json.load(file)
+
+except FileNotFoundError:
+    warranties = []
+try:
     with open("users.json", "r") as file:
         users = json.load(file)
 
@@ -109,15 +115,18 @@ while running:
     print("8. Review sales History")
     print("9. Daily Sales Report")
     print("10. Monthly Sales Report")
+    print("17. Register Warranty Claim")
+    print("18. View Warranty Claims")
     if current_role == "Admin":
        print("11. Yearly Sales Report")
        print("12. Create Staff Account")
        print("13. Edit Phone Details")
        print("14. Archive Phone") 
        print("15. View Staff Accounts")
-       print("16. Deactivate Staff Account")   
+       print("16. Deactivate Staff Account") 
+       print("19. Review Warranty Claim")  
     choice = input("Enter your choice: ").strip()
-    if choice in ["1", "11", "12", "13", "14", "15", "16"] and current_role != "Admin":
+    if choice in ["1", "11", "12", "13", "14", "15", "16", "19"] and current_role != "Admin":
         print("Access denied. Admin permission required.")
         continue
 
@@ -641,6 +650,124 @@ while running:
 
         if found == False:
             print("Staff account not found.")
+    elif choice == "17":
+        print("BANSAB WARRANTY REGISTRATION")
+        warranty_imei = input("Enter phone IMEI: ")
+        duplicate_claim = False
+
+        for warranty in warranties:
+            if warranty["imei"] == warranty_imei and warranty["status"] == "Pending":
+                duplicate_claim = True
+                break
+
+        if duplicate_claim == True:
+            print("This phone already has a pending warranty claim.")
+            continue
+        found = False
+        for sale in sales:
+            if sale["imei"] == warranty_imei:
+                found = True
+                print("Sale record found!")
+                print("Brand:", sale["brand"])
+                print("Model:", sale["model"])
+                print("Transaction ID:", sale["transaction_id"])
+                print("Date Sold:", sale["sale_date"])
+                customer_name = input("Enter customer name: ")
+                complaint = input("Describe the phone fault: ")
+                if customer_name.strip() == "" or complaint.strip() == "":
+                    print("Customer name and complaint cannot be empty.")
+                    break
+
+                warranty_id = "WAR-" + str(len(warranties) + 1).zfill(4)
+                warranty_date = datetime.now().strftime("%d/%m/%Y")
+                warranty = {
+                    "warranty_id": warranty_id,
+                    "imei": warranty_imei,
+                    "transaction_id": sale["transaction_id"],
+                    "brand": sale["brand"],
+                    "model": sale["model"],
+                    "customer_name": customer_name,
+                    "complaint": complaint,
+                    "warranty_date": warranty_date,
+                    "registered_by": current_name,
+                    "status": "Pending"
+                }
+                warranties.append(warranty)
+
+                with open("warranties.json", "w") as file:
+                    json.dump(warranties, file, indent=4)
+
+                print("Warranty claim registered successfully!")
+                print("Warranty ID:", warranty_id)
+                print("Warranty Status: Pending")
+                break
+        if found == False:
+            print("No sale record found for this IMEI.")
+    elif choice == "18":
+        print("BANSAB WARRANTY RECORDS")
+
+        if len(warranties) == 0:
+            print("No warranty claims recorded.")
+        else:
+            for warranty in warranties:
+                print("==============================")
+                print("Warranty ID:", warranty["warranty_id"])
+                print("Product:", warranty["brand"], warranty["model"])
+                print("IMEI:", warranty["imei"])
+                print("Customer:", warranty["customer_name"])
+                print("Complaint:", warranty["complaint"])
+                print("Date Reported:", warranty["warranty_date"])
+                print("Registered By:", warranty["registered_by"])
+                print("Status:", warranty["status"])
+                if warranty["status"] != "Pending":
+                    print("Reviewed By:", warranty.get("reviewed_by", "Not recorded"))
+                    print("Review Date:", warranty.get("review_date", "Not recorded"))
+                print("==============================")
+    elif choice == "19":
+        print("BANSAB WARRANTY REVIEW")
+        review_id = input("Enter warranty ID: ")
+        found = False
+
+        for warranty in warranties:
+            if warranty["warranty_id"] == review_id:
+                found = True
+
+                if warranty["status"] != "Pending":
+                    print("This claim has already been reviewed.")
+                else:
+                    print("Warranty claim found!")
+                    print("Customer:", warranty["customer_name"])
+                    print("Product:", warranty["brand"], warranty["model"])
+                    print("Complaint:", warranty["complaint"])
+                    print("1. Approve Claim")
+                    print("2. Reject Claim")
+                    print("3. Cancel")
+                    review_choice = input("Enter your choice: ")
+
+                    if review_choice == "1":
+                        warranty["status"] = "Approved"
+
+                    elif review_choice == "2":
+                        warranty["status"] = "Rejected"
+
+                    elif review_choice == "3":
+                        print("Review cancelled.")
+                        break
+
+                    else:
+                        print("Invalid choice.")
+                        break
+                    warranty["reviewed_by"] = current_name
+                    warranty["review_date"] = datetime.now().strftime("%d/%m/%Y")
+
+                    with open("warranties.json", "w") as file:
+                        json.dump(warranties, file, indent=4)
+
+                    print("Warranty claim updated successfully!")
+                    print("New Status:", warranty["status"])
+                    break
+        if found == False:
+            print("Warranty claim not found.")
     else:
         print("Invalid choice. Please try again.")
         
