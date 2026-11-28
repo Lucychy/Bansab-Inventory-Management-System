@@ -109,8 +109,10 @@ while running:
     if current_role == "Admin":
        print("11. Yearly Sales Report")
        print("12. Create Staff Account")
+       print("13. Edit Phone Details")
+       print("14. Archive Phone")    
     choice = input("Enter your choice: ").strip()
-    if choice in ["1", "11", "12"] and current_role != "Admin":
+    if choice in ["1", "11", "12", "13", "14"] and current_role != "Admin":
         print("Access denied. Admin permission required.")
         continue
 
@@ -160,6 +162,7 @@ while running:
         available_count = 0
         pending_count = 0
         sold_count = 0
+        archived_count = 0
         for phone in phones:
             if phone["status"] == "In stock":
                 available_count = available_count + 1
@@ -168,9 +171,12 @@ while running:
 
             elif phone["status"] == "Sold":
                 sold_count = sold_count + 1
+            elif phone["status"] == "Archived":
+                archived_count = archived_count + 1
         print("Available phones:", available_count)
         print("Pending phones:", pending_count)
         print("Sold phones:", sold_count)
+        print("Archived phones:", archived_count)
         if len(phones) == 0:
             print("No phones have been added yet.")
 
@@ -185,6 +191,11 @@ while running:
                 print("Stock Status:", phone.get("status", "In stock"))
                 print("IMEI:", phone["imei"])
                 print("Selling Price: ₦", format(phone["selling_price"], ",.0f"))
+                if current_role == "Admin" and phone["status"] == "Archived":
+                    print("Archive Reason:", phone.get("archive_reason", "Not recorded"))
+                    print("Archived By:", phone.get("archived_by", "Not recorded"))
+                    print("Archive Date:", phone.get("archive_date", "Not recorded"))
+                    print("Archive Time:", phone.get("archive_time", "Not recorded"))
                 print("------------------------------")
     elif choice == "3":
          search_imei = input("Enter IMEI to search: ")
@@ -240,6 +251,8 @@ while running:
                 print("Current status:", phone.get("status", "In stock"))
                 if phone["status"] == "Sold":
                     print("This phone has already been sold.")
+                elif phone["status"] == "Archived":
+                    print("This phone has been archived.")
                 else:
                     print("Choose new phone status:")
                     print("1. In stock")
@@ -266,6 +279,8 @@ while running:
                 print("Phone found!")
                 if phone["status"] == "Sold":
                     print("This phone has already been sold.")
+                elif phone["status"] == "Archived":
+                    print("This phone has been archived and cannot be sold.")
                 else:
                     print("Phone is available for sale.")
                     print("Brand:", phone["brand"])
@@ -453,8 +468,127 @@ while running:
 
         print("Staff account created successfully!")
         print("Staff Name:", full_name)
-        print("Role: Sales Attendant")  
-                
+        print("Role: Sales Attendant") 
+         
+    elif choice == "13":
+        print("BANSAB EDIT PHONE DETAILS")
+        edit_imei = input("Enter phone IMEI: ")
+        found = False
+
+        for phone in phones:
+            if phone["imei"] == edit_imei:
+                found = True
+
+                if phone["status"] != "In stock":
+                    print("Only available phones can be edited.")
+                else:
+                    print("Phone found!")
+                    print("Brand:", phone["brand"])
+                    print("Model:", phone["model"])
+                    print("Colour:", phone["colour"])
+                    print("1. Edit Brand")
+                    print("2. Edit Model")
+                    print("3. Edit Storage")
+                    print("4. Edit Colour")
+                    print("5. Edit Location")
+                    print("6. Edit Selling Price")
+                    print("7. Edit Purchase Cost")
+                    print("8. Cancel")
+
+                    edit_choice = input("Enter your choice: ").strip()
+                    if edit_choice == "1":
+                        phone["brand"] = input("Enter new brand: ")
+
+                    elif edit_choice == "2":
+                        phone["model"] = input("Enter new model: ")
+
+                    elif edit_choice == "3":
+                        phone["storage"] = input("Enter new storage: ")
+
+                    elif edit_choice == "4":
+                        phone["colour"] = input("Enter new colour: ")
+
+                    elif edit_choice == "5":
+                        phone["location"] = input("Enter new location: ")
+                    elif edit_choice == "6":
+                        try:
+                            new_price = float(input("Enter new selling price: "))
+                            if new_price <= 0:
+                                print("Price must be greater than zero.")
+                                break
+                            phone["selling_price"] = new_price
+                        except ValueError:
+                            print("Please enter a valid price.")
+                            break
+
+                    elif edit_choice == "7":
+                        try:
+                            new_cost = float(input("Enter new purchase cost: "))
+                            if new_cost <= 0:
+                                print("Cost must be greater than zero.")
+                                break
+                            phone["purchase_cost"] = new_cost
+                        except ValueError:
+                            print("Please enter a valid cost.")
+                            break
+
+                    elif edit_choice == "8":
+                        print("Editing cancelled.")
+                        break
+
+                    else:
+                        print("Invalid editing choice.")
+                        break
+                    with open("phones.json", "w") as file:
+                        json.dump(phones, file, indent=4)
+
+                    print("Phone details updated successfully!")
+                    break
+
+        if found == False:
+            print("Phone not found.")   
+    elif choice == "14":
+        print("BANSAB ARCHIVE PHONE")
+        archive_imei = input("Enter phone IMEI: ")
+        found = False
+
+        for phone in phones:
+            if phone["imei"] == archive_imei:
+                found = True
+
+                if phone["status"] != "In stock":
+                    print("Only available phones can be archived.")
+                else:
+                    print("Phone found!")
+                    print("Brand:", phone["brand"])
+                    print("Model:", phone["model"])
+                    confirm_archive = input("Confirm archive? (yes/no): ")
+
+                    if confirm_archive.lower() == "yes":
+                        archive_reason = input("Enter reason for archiving: ")
+
+                        if archive_reason.strip() == "":
+                            print("Archive reason cannot be empty.")
+                            break
+
+                        phone["status"] = "Archived"
+                        phone["archive_reason"] = archive_reason
+                        phone["archived_by"] = current_name
+                        phone["archive_date"] = datetime.now().strftime("%d/%m/%Y")
+                        phone["archive_time"] = datetime.now().strftime("%H:%M:%S")
+                        with open("phones.json", "w") as file:
+                            json.dump(phones, file, indent=4)
+
+                        print("Phone archived successfully!")
+
+                    elif confirm_archive.lower() == "no":
+                        print("Archiving cancelled.")
+
+                    else:
+                        print("Invalid response.")
+
+        if found == False:
+            print("Phone not found.") 
     else:
         print("Invalid choice. Please try again.")
         
