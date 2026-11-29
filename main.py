@@ -6,6 +6,7 @@ from datetime import datetime
 import getpass
 import hashlib
 import secrets
+import math 
 print("BANSAB VENTURES")
 print("==============================")
 print("INVENTORY MANAGEMENT SYSTEM")
@@ -17,6 +18,10 @@ try:
 
 except FileNotFoundError:
     phones = []
+except (json.JSONDecodeError, OSError):
+    print("Unable to load phones.json. Please check the file.")
+    raise SystemExit(1)
+ 
 for phone in phones:
     phone.setdefault("status", "In stock")
 with open("phones.json", "w") as file:
@@ -28,12 +33,18 @@ try:
         sales = json.load(file)
 except FileNotFoundError:
     sales = []
+except (json.JSONDecodeError, OSError):
+    print("Unable to load sales.json. Please check the file.")
+    raise SystemExit(1)
 try:
     with open("warranties.json", "r") as file:
         warranties = json.load(file)
 
 except FileNotFoundError:
     warranties = []
+except (json.JSONDecodeError, OSError):
+    print("Unable to load warranties.json. Please check the file.")
+    raise SystemExit(1)
 # Returns storage
 try:
     with open("returns.json", "r") as file:
@@ -41,12 +52,17 @@ try:
 
 except FileNotFoundError:
     returns = []
+except (json.JSONDecodeError, OSError):
+    print("Unable to load returns.json. Please check the file.")
+    raise SystemExit(1)
 try:
     with open("users.json", "r") as file:
         users = json.load(file)
-
 except FileNotFoundError:
     users = []
+except (json.JSONDecodeError, OSError):
+    print("Unable to load users.json. Please check the file.")
+    raise SystemExit(1)
 if len(users) == 0:
     print("BANSAB FIRST-TIME ADMIN SETUP")
     full_name = input("Enter your full name: ")
@@ -143,12 +159,18 @@ while running:
         continue
 
     if choice == "1":
-        phone_brand = input("Enter phone brand: ")
-        phone_model = input("Enter phone model: ")
-        phone_storage = input("Enter phone storage: ")
-        phone_colour = input("Enter phone colour: ")
-        phone_location = input("Enter phone location: ")
-        phone_imei = input("Enter phone imei: ")
+        phone_brand = input("Enter phone brand: ").strip()
+        phone_model = input("Enter phone model: ").strip()
+        phone_storage = input("Enter phone storage: ").strip()
+        phone_colour = input("Enter phone colour: ").strip()
+        phone_location = input("Enter phone location: ").strip()
+        phone_imei = input("Enter phone imei: ").strip()
+        if not all([phone_brand, phone_model, phone_storage, phone_colour, phone_location, phone_imei]):
+            print("All phone information fields are required.")
+            continue
+        if len(phone_imei) != 15 or not phone_imei.isascii() or not phone_imei.isdigit():
+            print("IMEI must contain exactly 15 digits.")
+            continue
         imei_exists = False
 
         for phone in phones:
@@ -159,9 +181,18 @@ while running:
 
         else:
                 print("IMEI is available. Continue adding phone.")
-                selling_price = float(input("Enter selling price (₦): "))
-                purchase_cost = float(input("Enter purchase cost (₦): "))
-
+                try:
+                    selling_price = float(input("Enter selling price (₦): "))
+                    purchase_cost = float(input("Enter purchase cost (₦): "))
+                except ValueError:
+                    print("Invalid price. Please enter a numerical value.")
+                    continue
+                if selling_price <= 0 or purchase_cost <= 0:
+                    print("Selling price and purchase cost must be greater than zero.")
+                    continue
+                if not math.isfinite(selling_price) or not math.isfinite(purchase_cost):
+                    print("Please enter a valid finite price.")
+                    continue
                 phone = {
                     "brand": phone_brand,
                     "model": phone_model,
@@ -570,24 +601,43 @@ while running:
 
                     edit_choice = input("Enter your choice: ").strip()
                     if edit_choice == "1":
-                        phone["brand"] = input("Enter new brand: ")
-
+                        new_brand = input("Enter new brand: ").strip()
+                        if not new_brand:
+                            print("Brand cannot be empty.")
+                            break
+                        phone["brand"] = new_brand
                     elif edit_choice == "2":
-                        phone["model"] = input("Enter new model: ")
+                        new_model = input("Enter new model: ").strip()
+                        if not new_model:
+                            print("Model cannot be empty.")
+                            break
+                        phone["model"] = new_model
 
                     elif edit_choice == "3":
-                        phone["storage"] = input("Enter new storage: ")
+                        new_storage = input("Enter new storage: ").strip()
+                        if not new_storage:
+                            print("Storage cannot be empty.")
+                            break
+                        phone["storage"] = new_storage
 
                     elif edit_choice == "4":
-                        phone["colour"] = input("Enter new colour: ")
+                        new_colour = input("Enter new colour: ").strip()
+                        if not new_colour:
+                            print("Colour cannot be empty.")
+                            break
+                        phone["colour"] = new_colour
 
                     elif edit_choice == "5":
-                        phone["location"] = input("Enter new location: ")
+                        new_location = input("Enter new location: ").strip()
+                        if not new_location:
+                            print("Location cannot be empty.")
+                            break
+                        phone["location"] = new_location
                     elif edit_choice == "6":
                         try:
                             new_price = float(input("Enter new selling price: "))
-                            if new_price <= 0:
-                                print("Price must be greater than zero.")
+                            if new_price <= 0 or not math.isfinite(new_price):
+                                print("Price must be finite and greater than zero.")
                                 break
                             phone["selling_price"] = new_price
                         except ValueError:
@@ -597,8 +647,8 @@ while running:
                     elif edit_choice == "7":
                         try:
                             new_cost = float(input("Enter new purchase cost: "))
-                            if new_cost <= 0:
-                                print("Cost must be greater than zero.")
+                            if new_cost <= 0 or not math.isfinite(new_cost):
+                                print("Cost must be finite and greater than zero.")
                                 break
                             phone["purchase_cost"] = new_cost
                         except ValueError:
