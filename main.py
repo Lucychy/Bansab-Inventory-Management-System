@@ -34,6 +34,13 @@ try:
 
 except FileNotFoundError:
     warranties = []
+# Returns storage
+try:
+    with open("returns.json", "r") as file:
+        returns = json.load(file)
+
+except FileNotFoundError:
+    returns = []
 try:
     with open("users.json", "r") as file:
         users = json.load(file)
@@ -115,18 +122,23 @@ while running:
     print("8. Review sales History")
     print("9. Daily Sales Report")
     print("10. Monthly Sales Report")
-    print("17. Register Warranty Claim")
-    print("18. View Warranty Claims")
     if current_role == "Admin":
        print("11. Yearly Sales Report")
        print("12. Create Staff Account")
        print("13. Edit Phone Details")
        print("14. Archive Phone") 
        print("15. View Staff Accounts")
-       print("16. Deactivate Staff Account") 
-       print("19. Review Warranty Claim")  
+       print("16. Deactivate Staff Account")
+    print("17. Register Warranty Claim")
+    print("18. View Warranty Claims")
+    if current_role == "Admin":
+       print("19. Review Warranty Claim") 
+    print("20. Register Return Request")
+    print("21. View Return Requests")
+    if current_role == "Admin":
+        print("22. Review Return Request")
     choice = input("Enter your choice: ").strip()
-    if choice in ["1", "11", "12", "13", "14", "15", "16", "19"] and current_role != "Admin":
+    if choice in ["1", "11", "12", "13", "14", "15", "16", "19", "22"] and current_role != "Admin":
         print("Access denied. Admin permission required.")
         continue
 
@@ -177,6 +189,7 @@ while running:
         pending_count = 0
         sold_count = 0
         archived_count = 0
+        returned_count = 0
         for phone in phones:
             if phone["status"] == "In stock":
                 available_count = available_count + 1
@@ -187,10 +200,13 @@ while running:
                 sold_count = sold_count + 1
             elif phone["status"] == "Archived":
                 archived_count = archived_count + 1
+            elif phone["status"] == "Returned":
+                returned_count = returned_count + 1
         print("Available phones:", available_count)
         print("Pending phones:", pending_count)
         print("Sold phones:", sold_count)
         print("Archived phones:", archived_count)
+        print("Returned phones:", returned_count)
         if len(phones) == 0:
             print("No phones have been added yet.")
 
@@ -267,6 +283,8 @@ while running:
                     print("This phone has already been sold.")
                 elif phone["status"] == "Archived":
                     print("This phone has been archived.")
+                elif phone["status"] == "Returned":
+                    print("Returned phone status cannot be changed.")
                 else:
                     print("Choose new phone status:")
                     print("1. In stock")
@@ -295,6 +313,8 @@ while running:
                     print("This phone has already been sold.")
                 elif phone["status"] == "Archived":
                     print("This phone has been archived and cannot be sold.")
+                elif phone["status"] == "Returned":
+                    print("This phone has been returned and cannot be sold.")
                 else:
                     print("Phone is available for sale.")
                     print("Brand:", phone["brand"])
@@ -305,7 +325,7 @@ while running:
                     print("Selling Price: ₦", format(phone["selling_price"], ",.0f"))
                     confirm_sale = input("Confirm sale? (yes/no): ")
                     if confirm_sale.lower() == "yes":
-                       
+                        
                         sale_date = datetime.now().strftime("%d/%m/%Y")
                         sale_time = datetime.now().strftime("%H:%M:%S")
                         profit = phone["selling_price"] - phone["purchase_cost"]
@@ -379,18 +399,31 @@ while running:
                 total_revenue = 0
                 total_cost = 0
                 total_profit = 0
+                total_refunds = 0
+                total_returns = 0
                 for sale in sales:
                     if sale["sale_date"] == today:
                         total_sold = total_sold + 1
                         total_revenue = total_revenue + sale["selling_price"]
                         total_cost = total_cost + sale["purchase_cost"]
                         total_profit = total_profit + sale["profit"]
+                for record in returns:
+                    if record["status"] == "Approved" and record.get("review_date") == today:
+                        total_refunds = total_refunds + record["refund_amount"]
+                        total_returns = total_returns + 1
+
+                net_revenue = total_revenue - total_refunds
+                adjusted_profit = total_profit - total_refunds
                 print("==============================")
                 print("Total Phones Sold:", total_sold)
-                print("Total Revenue: ₦", format(total_revenue, ",.0f"))
+                print("Gross Revenue: ₦", format(total_revenue, ",.0f"))
+                print("Total Returns:", total_returns)
+                print("Total Refunds: ₦", format(total_refunds, ",.0f"))
+                print("Net Revenue: ₦", format(net_revenue, ",.0f"))
                 if current_role == "Admin":
                     print("Total Purchase Cost: ₦", format(total_cost, ",.0f"))
                     print("Gross Profit: ₦", format(total_profit, ",.0f"))
+                    print("Adjusted Profit: ₦", format(adjusted_profit, ",.0f"))
                 print("==============================")
 
     elif choice == "10":
@@ -401,18 +434,31 @@ while running:
         total_revenue = 0
         total_cost = 0
         total_profit = 0
+        total_refunds = 0
+        total_returns = 0
         for sale in sales:
             if sale["sale_date"].endswith(current_month):
                 total_sold = total_sold + 1
                 total_revenue = total_revenue + sale["selling_price"]
                 total_cost = total_cost + sale["purchase_cost"]
                 total_profit = total_profit + sale["profit"]
+        for record in returns:
+            if record["status"] == "Approved" and record.get("review_date", "").endswith(current_month):
+                total_refunds = total_refunds + record["refund_amount"]
+                total_returns = total_returns + 1
+
+        net_revenue = total_revenue - total_refunds
+        adjusted_profit = total_profit - total_refunds
         print("==============================")
         print("Total Phones Sold:", total_sold)
-        print("Total Revenue: ₦", format(total_revenue, ",.0f"))
+        print("Gross Revenue: ₦", format(total_revenue, ",.0f"))
+        print("Total Returns:", total_returns)
+        print("Total Refunds: ₦", format(total_refunds, ",.0f"))
+        print("Net Revenue: ₦", format(net_revenue, ",.0f"))
         if current_role == "Admin":
             print("Total Purchase Cost: ₦", format(total_cost, ",.0f"))
             print("Gross Profit: ₦", format(total_profit, ",.0f"))
+            print("Adjusted Profit: ₦", format(adjusted_profit, ",.0f"))
         print("==============================") 
     elif choice == "11":
         print("BANSAB YEARLY SALES REPORT")
@@ -422,17 +468,30 @@ while running:
         total_revenue = 0
         total_cost = 0
         total_profit = 0
+        total_refunds = 0
+        total_returns = 0
         for sale in sales:
             if sale["sale_date"].endswith(current_year):
                 total_sold = total_sold + 1
                 total_revenue = total_revenue + sale["selling_price"]
                 total_cost = total_cost + sale["purchase_cost"]
                 total_profit = total_profit + sale["profit"]
+        for record in returns:
+            if record["status"] == "Approved" and record.get("review_date", "").endswith(current_year):
+                total_refunds = total_refunds + record["refund_amount"]
+                total_returns = total_returns + 1
+
+        net_revenue = total_revenue - total_refunds
+        adjusted_profit = total_profit - total_refunds
         print("==============================")
         print("Total Phones Sold:", total_sold)
-        print("Total Revenue: ₦", format(total_revenue, ",.0f"))
+        print("Gross Revenue: ₦", format(total_revenue, ",.0f"))
+        print("Total Returns:", total_returns)
+        print("Total Refunds: ₦", format(total_refunds, ",.0f"))
+        print("Net Revenue: ₦", format(net_revenue, ",.0f"))
         print("Total Purchase Cost: ₦", format(total_cost, ",.0f"))
         print("Gross Profit: ₦", format(total_profit, ",.0f"))
+        print("Adjusted Profit: ₦", format(adjusted_profit, ",.0f"))
         print("==============================")   
     elif choice == "12":
         print("BANSAB STAFF REGISTRATION")
@@ -768,6 +827,147 @@ while running:
                     break
         if found == False:
             print("Warranty claim not found.")
+    elif choice == "20":
+        print("BANSAB RETURN REGISTRATION")
+        return_imei = input("Enter phone IMEI: ").strip()
+        duplicate_return = False
+
+        for record in returns:
+            if record["imei"] == return_imei and record["status"] in ["Pending", "Approved"]:
+                duplicate_return = True
+                break
+
+        if duplicate_return == True:
+            print("This phone already has a pending or approved return.")
+            continue
+        found = False
+
+        for sale in sales:
+            if sale["imei"] == return_imei:
+                found = True
+                print("Sale record found!")
+                print("Transaction ID:", sale["transaction_id"])
+                print("Brand:", sale["brand"])
+                print("Model:", sale["model"])
+                print("Date Sold:", sale["sale_date"])
+                print("Amount Paid: ₦", format(sale["selling_price"], ",.0f"))
+                customer_name = input("Enter customer name: ")
+                return_reason = input("Enter reason for return: ")
+
+                if customer_name.strip() == "" or return_reason.strip() == "":
+                    print("Customer name and return reason cannot be empty.")
+                    break
+
+                return_id = "RET-" + str(len(returns) + 1).zfill(4)
+                return_date = datetime.now().strftime("%d/%m/%Y")
+                return_record = {
+                    "return_id": return_id,
+                    "imei": return_imei,
+                    "transaction_id": sale["transaction_id"],
+                    "brand": sale["brand"],
+                    "model": sale["model"],
+                    "customer_name": customer_name,
+                    "return_reason": return_reason,
+                    "amount_paid": sale["selling_price"],
+                    "return_date": return_date,
+                    "registered_by": current_name,
+                    "status": "Pending",
+                    "refund_amount": 0
+                }
+                returns.append(return_record)
+
+                with open("returns.json", "w") as file:
+                    json.dump(returns, file, indent=4)
+
+                print("Return request registered successfully!")
+                print("Return ID:", return_id)
+                print("Return Status: Pending")
+                break
+                
+
+        if found == False:
+            print("No sale record found for this IMEI.")
+    elif choice == "21":
+        print("BANSAB RETURN RECORDS")
+
+        if len(returns) == 0:
+            print("No return requests recorded.")
+        else:
+            for record in returns:
+                print("==============================")
+                print("Return ID:", record["return_id"])
+                print("Product:", record["brand"], record["model"])
+                print("IMEI:", record["imei"])
+                print("Customer:", record["customer_name"])
+                print("Reason:", record["return_reason"])
+                print("Date Reported:", record["return_date"])
+                print("Registered By:", record["registered_by"])
+                print("Amount Paid: ₦", format(record["amount_paid"], ",.0f"))
+                print("Refund Amount: ₦", format(record["refund_amount"], ",.0f"))
+                print("Status:", record["status"])
+                print("==============================") 
+    elif choice == "22":
+        print("BANSAB RETURN REVIEW")
+        review_id = input("Enter return ID: ").strip()
+        found = False
+
+        for record in returns:
+            if record["return_id"] == review_id:
+                found = True
+
+                if record["status"] != "Pending":
+                    print("This return has already been reviewed.")
+                else:
+                    print("Return request found!")
+                    print("Customer:", record["customer_name"])
+                    print("Product:", record["brand"], record["model"])
+                    print("Reason:", record["return_reason"])
+                    print("Amount Paid: ₦", format(record["amount_paid"], ",.0f"))
+                    print("1. Approve Return")
+                    print("2. Reject Return")
+                    print("3. Cancel")
+                    review_choice = input("Enter your choice: ").strip()
+
+                    if review_choice == "1":
+                        returned_phone = None
+                        for phone in phones:
+                            if phone["imei"] == record["imei"] and phone["status"] == "Sold":
+                                returned_phone = phone
+                                break
+                        if returned_phone is None:
+                            print("Matching sold phone not found.")
+                            break
+
+                        record["status"] = "Approved"
+                        record["refund_amount"] = record["amount_paid"]
+                        returned_phone["status"] = "Returned"
+                        with open("phones.json", "w") as file:
+                            json.dump(phones, file, indent=4)
+
+                    elif review_choice == "2":
+                        record["status"] = "Rejected"
+                        record["refund_amount"] = 0
+
+                    elif review_choice == "3":
+                        print("Review cancelled.")
+                        break
+
+                    else:
+                        print("Invalid choice.")
+                        break
+                    record["reviewed_by"] = current_name
+                    record["review_date"] = datetime.now().strftime("%d/%m/%Y")
+
+                    with open("returns.json", "w") as file:
+                        json.dump(returns, file, indent=4)
+
+                    print("Return request updated successfully!")
+                    print("New Status:", record["status"])
+                    print("Refund Amount: ₦", format(record["refund_amount"], ",.0f"))
+                    break
+
+        if found == False:
+            print("Return request not found.")  
     else:
         print("Invalid choice. Please try again.")
         
