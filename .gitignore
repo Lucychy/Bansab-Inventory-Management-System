@@ -5,3 +5,5 @@ sales.json
 phones.json
 warranties.json
 returns.json
+__pycache__/
+*.pyc
