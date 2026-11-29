@@ -41,6 +41,12 @@ def find_phone(phones, imei):
         if phone["imei"] == imei:
             return phone
     return None
+def count_available_phones(phones, brand, model):
+    model_count = 0
+    for phone in phones:
+        if phone["brand"] == brand and phone["model"] == model and phone["status"] == "In stock":
+            model_count = model_count + 1
+    return model_count
 
 print("BANSAB VENTURES")
 print("==============================")
@@ -269,10 +275,8 @@ while running:
 
         model_brand = input("Enter phone brand: ")
         model_name = input("Enter phone model: ")
-        model_count = 0
-        for phone in phones:
-            if phone["brand"] == model_brand and phone["model"] == model_name and phone["status"] == "In stock":               
-                model_count = model_count + 1
+      
+        model_count = count_available_phones(phones, model_brand, model_name)
         if model_count == 0:
             print("Out of stock")
 
