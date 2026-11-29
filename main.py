@@ -36,6 +36,11 @@ def authenticate_user(users, username, password):
                 return user
 
     return None
+def find_phone(phones, imei):
+    for phone in phones:
+        if phone["imei"] == imei:
+            return phone
+    return None
 
 print("BANSAB VENTURES")
 print("==============================")
@@ -240,28 +245,24 @@ while running:
                     print("Archive Time:", phone.get("archive_time", "Not recorded"))
                 print("------------------------------")
     elif choice == "3":
-         search_imei = input("Enter IMEI to search: ")
-         found = False
+        search_imei = input("Enter IMEI to search: ")
+        phone = find_phone(phones, search_imei)
 
-         for phone in phones:
-             if phone["imei"] == search_imei:
-                 found = True
-                 print("Phone found!")
-                 print("Brand:", phone["brand"])
-                 print("Model:", phone["model"])
-                 print("Storage:", phone["storage"])
-                 print("Colour:", phone["colour"])
-                 print("IMEI:", phone["imei"])
-                 print("Location:", phone.get("location", "Not recorded"))
-                 print("Stock Status:", phone["status"])
-                 print("Selling Price: ₦", format(phone["selling_price"], ",.0f"))
+        if phone is not None:
+            print("Phone found!")
+            print("Brand:", phone["brand"])
+            print("Model:", phone["model"])
+            print("Storage:", phone["storage"])
+            print("Colour:", phone["colour"])
+            print("IMEI:", phone["imei"])
+            print("Location:", phone.get("location", "Not recorded"))
+            print("Stock Status:", phone["status"])
+            print("Selling Price: ₦", format(phone["selling_price"], ",.0f"))
 
-                 if current_role == "Admin":
-                    print("Purchase Cost: ₦", format(phone["purchase_cost"], ",.0f"))
-
-         if found == False:
+            if current_role == "Admin":
+                print("Purchase Cost: ₦", format(phone["purchase_cost"], ",.0f"))
+        else:
             print("Phone not found.")
-
     elif choice == "4":
         print("BANSAB LOW STOCK ALERT")
         low_stock_threshold = 3
