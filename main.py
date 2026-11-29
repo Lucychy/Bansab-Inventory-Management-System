@@ -47,7 +47,37 @@ def count_available_phones(phones, brand, model):
         if phone["brand"] == brand and phone["model"] == model and phone["status"] == "In stock":
             model_count = model_count + 1
     return model_count
+def calculate_sales_report(sales, returns, period):
+    total_sold = 0
+    total_revenue = 0
+    total_cost = 0
+    total_profit = 0
+    total_refunds = 0
+    total_returns = 0
 
+    for sale in sales:
+        if sale["sale_date"].endswith(period):
+            total_sold = total_sold + 1
+            total_revenue = total_revenue + sale["selling_price"]
+            total_cost = total_cost + sale["purchase_cost"]
+            total_profit = total_profit + sale["profit"]
+    for record in returns:
+        if record["status"] == "Approved" and record.get("review_date", "").endswith(period):
+            total_refunds = total_refunds + record["refund_amount"]
+            total_returns = total_returns + 1
+
+    net_revenue = total_revenue - total_refunds
+    adjusted_profit = total_profit - total_refunds
+    return {
+        "total_sold": total_sold,
+        "total_revenue": total_revenue,
+        "total_cost": total_cost,
+        "total_profit": total_profit,
+        "total_refunds": total_refunds,
+        "total_returns": total_returns,
+        "net_revenue": net_revenue,
+        "adjusted_profit": adjusted_profit
+    }
 print("BANSAB VENTURES")
 print("==============================")
 print("INVENTORY MANAGEMENT SYSTEM")
@@ -410,25 +440,15 @@ while running:
                 print("BANSAB DAILY SALES REPORT")
                 today = datetime.now().strftime("%d/%m/%Y")
                 print("Date:", today)
-                total_sold = 0
-                total_revenue = 0
-                total_cost = 0
-                total_profit = 0
-                total_refunds = 0
-                total_returns = 0
-                for sale in sales:
-                    if sale["sale_date"] == today:
-                        total_sold = total_sold + 1
-                        total_revenue = total_revenue + sale["selling_price"]
-                        total_cost = total_cost + sale["purchase_cost"]
-                        total_profit = total_profit + sale["profit"]
-                for record in returns:
-                    if record["status"] == "Approved" and record.get("review_date") == today:
-                        total_refunds = total_refunds + record["refund_amount"]
-                        total_returns = total_returns + 1
-
-                net_revenue = total_revenue - total_refunds
-                adjusted_profit = total_profit - total_refunds
+                report = calculate_sales_report(sales, returns, today)
+                total_sold = report["total_sold"]
+                total_revenue = report["total_revenue"]
+                total_cost = report["total_cost"]
+                total_profit = report["total_profit"]
+                total_refunds = report["total_refunds"]
+                total_returns = report["total_returns"]
+                net_revenue = report["net_revenue"]
+                adjusted_profit = report["adjusted_profit"]
                 print("==============================")
                 print("Total Phones Sold:", total_sold)
                 print("Gross Revenue: ₦", format(total_revenue, ",.0f"))
@@ -445,25 +465,15 @@ while running:
         print("BANSAB MONTHLY SALES REPORT")
         current_month = datetime.now().strftime("%m/%Y")
         print("Month:", current_month)
-        total_sold = 0
-        total_revenue = 0
-        total_cost = 0
-        total_profit = 0
-        total_refunds = 0
-        total_returns = 0
-        for sale in sales:
-            if sale["sale_date"].endswith(current_month):
-                total_sold = total_sold + 1
-                total_revenue = total_revenue + sale["selling_price"]
-                total_cost = total_cost + sale["purchase_cost"]
-                total_profit = total_profit + sale["profit"]
-        for record in returns:
-            if record["status"] == "Approved" and record.get("review_date", "").endswith(current_month):
-                total_refunds = total_refunds + record["refund_amount"]
-                total_returns = total_returns + 1
-
-        net_revenue = total_revenue - total_refunds
-        adjusted_profit = total_profit - total_refunds
+        report = calculate_sales_report(sales, returns, current_month)
+        total_sold = report["total_sold"]
+        total_revenue = report["total_revenue"]
+        total_cost = report["total_cost"]
+        total_profit = report["total_profit"]
+        total_refunds = report["total_refunds"]
+        total_returns = report["total_returns"]
+        net_revenue = report["net_revenue"]
+        adjusted_profit = report["adjusted_profit"]
         print("==============================")
         print("Total Phones Sold:", total_sold)
         print("Gross Revenue: ₦", format(total_revenue, ",.0f"))
@@ -479,25 +489,15 @@ while running:
         print("BANSAB YEARLY SALES REPORT")
         current_year = datetime.now().strftime("%Y")
         print("Year:", current_year)
-        total_sold = 0
-        total_revenue = 0
-        total_cost = 0
-        total_profit = 0
-        total_refunds = 0
-        total_returns = 0
-        for sale in sales:
-            if sale["sale_date"].endswith(current_year):
-                total_sold = total_sold + 1
-                total_revenue = total_revenue + sale["selling_price"]
-                total_cost = total_cost + sale["purchase_cost"]
-                total_profit = total_profit + sale["profit"]
-        for record in returns:
-            if record["status"] == "Approved" and record.get("review_date", "").endswith(current_year):
-                total_refunds = total_refunds + record["refund_amount"]
-                total_returns = total_returns + 1
-
-        net_revenue = total_revenue - total_refunds
-        adjusted_profit = total_profit - total_refunds
+        report = calculate_sales_report(sales, returns, current_year)
+        total_sold = report["total_sold"]
+        total_revenue = report["total_revenue"]
+        total_cost = report["total_cost"]
+        total_profit = report["total_profit"]
+        total_refunds = report["total_refunds"]
+        total_returns = report["total_returns"]
+        net_revenue = report["net_revenue"]
+        adjusted_profit = report["adjusted_profit"]
         print("==============================")
         print("Total Phones Sold:", total_sold)
         print("Gross Revenue: ₦", format(total_revenue, ",.0f"))
