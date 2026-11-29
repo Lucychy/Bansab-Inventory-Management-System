@@ -7,62 +7,40 @@ import getpass
 import hashlib
 import secrets
 import math 
+
+def load_json(filename):
+    try:
+        with open(filename, "r") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        return []
+    except (json.JSONDecodeError, OSError):
+        print("Unable to load", filename, "Please check the file.")
+        raise SystemExit(1)
+    
+def save_json(filename, data):
+    with open(filename, "w") as file:
+        json.dump(data, file, indent=4)
+
 print("BANSAB VENTURES")
 print("==============================")
 print("INVENTORY MANAGEMENT SYSTEM")
 print("Manage smarter. Grow stronger.")
 
-try:
-    with open("phones.json", "r") as file:
-        phones = json.load(file)
-
-except FileNotFoundError:
-    phones = []
-except (json.JSONDecodeError, OSError):
-    print("Unable to load phones.json. Please check the file.")
-    raise SystemExit(1)
+phones = load_json("phones.json")
  
 for phone in phones:
     phone.setdefault("status", "In stock")
-with open("phones.json", "w") as file:
-    json.dump(phones, file, indent=4)
+
+save_json("phones.json", phones)
 
 running = True
-try:
-    with open("sales.json", "r") as file:
-        sales = json.load(file)
-except FileNotFoundError:
-    sales = []
-except (json.JSONDecodeError, OSError):
-    print("Unable to load sales.json. Please check the file.")
-    raise SystemExit(1)
-try:
-    with open("warranties.json", "r") as file:
-        warranties = json.load(file)
 
-except FileNotFoundError:
-    warranties = []
-except (json.JSONDecodeError, OSError):
-    print("Unable to load warranties.json. Please check the file.")
-    raise SystemExit(1)
-# Returns storage
-try:
-    with open("returns.json", "r") as file:
-        returns = json.load(file)
+sales = load_json("sales.json")
+warranties = load_json("warranties.json")
+returns = load_json("returns.json")
+users = load_json("users.json")
 
-except FileNotFoundError:
-    returns = []
-except (json.JSONDecodeError, OSError):
-    print("Unable to load returns.json. Please check the file.")
-    raise SystemExit(1)
-try:
-    with open("users.json", "r") as file:
-        users = json.load(file)
-except FileNotFoundError:
-    users = []
-except (json.JSONDecodeError, OSError):
-    print("Unable to load users.json. Please check the file.")
-    raise SystemExit(1)
 if len(users) == 0:
     print("BANSAB FIRST-TIME ADMIN SETUP")
     full_name = input("Enter your full name: ")
@@ -86,8 +64,7 @@ if len(users) == 0:
             "role": "Admin"
         }
         users.append(user)
-        with open("users.json", "w") as file:
-            json.dump(users, file, indent=4)
+        save_json("users.json", users)
 
         print("Admin account created successfully!")
 
@@ -207,8 +184,7 @@ while running:
 
                 phones.append(phone)
 
-                with open("phones.json", "w") as file:
-                    json.dump(phones, file, indent=4)
+                save_json("phones.json", phones)
 
                 print("Phone added successfully!")
 
@@ -330,9 +306,9 @@ while running:
                         print("Invalid status choice.")
 
         if found == False:
-                print("Phone not found.")
-        with open("phones.json", "w") as file:
-            json.dump(phones, file, indent=4)
+            print("Phone not found.")
+        save_json("phones.json", phones)
+
     elif choice == "7":
         sale_imei = input("Enter phone IMEI to sell: ")
         found = False
@@ -376,23 +352,21 @@ while running:
                             "staff_name": current_name
                         }
                         sales.append(sale)
-                        with open("sales.json", "w") as file:
-                            json.dump(sales, file, indent=4)
+                        save_json("sales.json", sales)
                         phone["status"] = "Sold"
-                        with open("phones.json", "w") as file:
-                            json.dump(phones, file, indent=4)
-                            print("==============================")
-                            print("BANSAB VENTURES")
-                            print("SALE COMPLETED SUCCESSFULLY")
-                            print("==============================")
-                            print("Transaction ID:", transaction_id)
-                            print("Product:", phone["brand"], phone["model"])
-                            print("IMEI:", phone["imei"])
-                            print("Amount Paid: ₦", format(phone["selling_price"], ",.0f"))
-                            print("Date:", sale_date)
-                            print("Time:", sale_time)
-                            print("Stock Status:", phone["status"])
-                            print("==============================")
+                        save_json("phones.json", phones)
+                        print("==============================")
+                        print("BANSAB VENTURES")
+                        print("SALE COMPLETED SUCCESSFULLY")
+                        print("==============================")
+                        print("Transaction ID:", transaction_id)
+                        print("Product:", phone["brand"], phone["model"])
+                        print("IMEI:", phone["imei"])
+                        print("Amount Paid: ₦", format(phone["selling_price"], ",.0f"))
+                        print("Date:", sale_date)
+                        print("Time:", sale_time)
+                        print("Stock Status:", phone["status"])
+                        print("==============================")
                     elif confirm_sale.lower() == "no":
                         print("Sale cancelled.")
 
@@ -567,9 +541,7 @@ while running:
             "role": "Sales Attendant"
         }    
         users.append(staff)  
-        with open("users.json", "w") as file:
-            json.dump(users, file, indent=4)
-
+        save_json("users.json", users)
         print("Staff account created successfully!")
         print("Staff Name:", full_name)
         print("Role: Sales Attendant") 
@@ -662,9 +634,7 @@ while running:
                     else:
                         print("Invalid editing choice.")
                         break
-                    with open("phones.json", "w") as file:
-                        json.dump(phones, file, indent=4)
-
+                    save_json("phones.json", phones)
                     print("Phone details updated successfully!")
                     break
 
@@ -699,8 +669,7 @@ while running:
                         phone["archived_by"] = current_name
                         phone["archive_date"] = datetime.now().strftime("%d/%m/%Y")
                         phone["archive_time"] = datetime.now().strftime("%H:%M:%S")
-                        with open("phones.json", "w") as file:
-                            json.dump(phones, file, indent=4)
+                        save_json("phones.json", phones)
 
                         print("Phone archived successfully!")
 
@@ -746,8 +715,7 @@ while running:
                     if confirm_deactivation.lower() == "yes":
                         user["status"] = "Inactive"
 
-                        with open("users.json", "w") as file:
-                            json.dump(users, file, indent=4)
+                        save_json("users.json", users)
 
                         print("Staff account deactivated successfully!")
 
@@ -803,8 +771,7 @@ while running:
                 }
                 warranties.append(warranty)
 
-                with open("warranties.json", "w") as file:
-                    json.dump(warranties, file, indent=4)
+                save_json("warranties.json", warranties)
 
                 print("Warranty claim registered successfully!")
                 print("Warranty ID:", warranty_id)
@@ -869,8 +836,7 @@ while running:
                     warranty["reviewed_by"] = current_name
                     warranty["review_date"] = datetime.now().strftime("%d/%m/%Y")
 
-                    with open("warranties.json", "w") as file:
-                        json.dump(warranties, file, indent=4)
+                    save_json("warranties.json", warranties)
 
                     print("Warranty claim updated successfully!")
                     print("New Status:", warranty["status"])
@@ -926,8 +892,7 @@ while running:
                 }
                 returns.append(return_record)
 
-                with open("returns.json", "w") as file:
-                    json.dump(returns, file, indent=4)
+                save_json("returns.json", returns)
 
                 print("Return request registered successfully!")
                 print("Return ID:", return_id)
@@ -991,8 +956,7 @@ while running:
                         record["status"] = "Approved"
                         record["refund_amount"] = record["amount_paid"]
                         returned_phone["status"] = "Returned"
-                        with open("phones.json", "w") as file:
-                            json.dump(phones, file, indent=4)
+                        save_json("phones.json", phones)
 
                     elif review_choice == "2":
                         record["status"] = "Rejected"
@@ -1008,9 +972,7 @@ while running:
                     record["reviewed_by"] = current_name
                     record["review_date"] = datetime.now().strftime("%d/%m/%Y")
 
-                    with open("returns.json", "w") as file:
-                        json.dump(returns, file, indent=4)
-
+                    save_json("returns.json", returns)
                     print("Return request updated successfully!")
                     print("New Status:", record["status"])
                     print("Refund Amount: ₦", format(record["refund_amount"], ",.0f"))
