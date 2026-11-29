@@ -21,6 +21,21 @@ def load_json(filename):
 def save_json(filename, data):
     with open(filename, "w") as file:
         json.dump(data, file, indent=4)
+def authenticate_user(users, username, password):
+    for user in users:
+        if user["username"] == username:
+            if user.get("status", "Active") == "Inactive":
+                return None
+            login_hash = hashlib.pbkdf2_hmac(
+                "sha256",
+                password.encode(),
+                bytes.fromhex(user["salt"]),
+                600000
+            ).hex()
+            if secrets.compare_digest(login_hash, user["password_hash"]):
+                return user
+
+    return None
 
 print("BANSAB VENTURES")
 print("==============================")
@@ -56,6 +71,7 @@ if len(users) == 0:
             bytes.fromhex(salt),
             600000
         ).hex()
+
         user = {
             "full_name": full_name,
             "username": username,
@@ -75,32 +91,21 @@ print("BANSAB LOGIN")
 print("==============================")
 login_username = input("Enter your username: ")
 login_password = getpass.getpass("Enter your password: ")
-logged_in = False
-for user in users:
-    if user["username"] == login_username:
-        print("Username found.")
-        if user.get("status", "Active") == "Inactive":
-            print("This account has been deactivated.")
-            break
-        login_hash = hashlib.pbkdf2_hmac(
-            "sha256",
-            login_password.encode(),
-            bytes.fromhex(user["salt"]),
-            600000
-        ).hex()
+authenticated_user = authenticate_user(users, login_username, login_password)
 
-        if secrets.compare_digest(login_hash, user["password_hash"]):
-            logged_in = True
-            current_role = user["role"]
-            current_name = user["full_name"]
-            current_username = user["username"]
-            print("Login successful!")
-            print("Welcome,", current_name)
-            print("Role:", current_role)
-        else:
-            print("Incorrect password.")
-if logged_in == False:
-    print("Access denied. Invalid username or password.")
+if authenticated_user is not None:
+    logged_in = True
+    current_role = authenticated_user["role"]
+    current_name = authenticated_user["full_name"]
+    current_username = authenticated_user["username"]
+
+    print("Login successful!")
+    print("Welcome,", current_name)
+    print("Role:", current_role)
+
+else:
+    logged_in = False
+    print("Access denied. Invalid credentials or inactive account.")
     running = False
 while running:
     print("BANSAB INVENTORY MANAGEMENT SYSTEM")
